@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Parking Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d0f14;
+      --surface:  #151820;
+      --card:     #1c2030;
+      --border:   #2a2f42;
+      --accent:   #4ade80;
+      --accent2:  #22d3ee;
+      --red:      #f87171;
+      --yellow:   #fbbf24;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --radius:   12px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: var(--accent);
+      color: #0d0f14;
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 16px; font-weight: 800;
+    }
+    .tagline { font-size: 13px; color: var(--muted); font-weight: 300; }
+
+    /* ── LAYOUT ── */
+    .app { display: grid; grid-template-columns: 360px 1fr; gap: 0; min-height: calc(100vh - 65px); }
+
+    /* ── LEFT PANEL ── */
+    .panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title span {
+      width: 22px; height: 22px;
+      background: var(--accent);
+      color: #0d0f14;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 11px; font-weight: 800;
+    }
+
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    select option { background: var(--card); }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* toggle */
+    .toggle-wrap { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .toggle-wrap label:first-child { margin: 0; font-size: 13px; color: var(--text); }
+    .toggle { position: relative; width: 42px; height: 24px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: var(--border);
+      border-radius: 24px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      background: white;
+      border-radius: 50%;
+      top: 3px; left: 3px;
+      transition: 0.2s;
+    }
+    .toggle input:checked + .slider { background: var(--accent); }
+    .toggle input:checked + .slider::before { transform: translateX(18px); }
+
+    .hidden { display: none; }
+
+    /* buttons */
+    .btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-green  { background: var(--accent); color: #0d0f14; }
+    .btn-cyan   { background: var(--accent2); color: #0d0f14; }
+    .btn-ghost  {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .btn-red { background: var(--red); color: #0d0f14; }
+
+    /* ── RIGHT PANEL ── */
+    .main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab {
+      padding: 7px 18px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab.active { background: var(--card); color: var(--text); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .tab-content { display: none; flex: 1; overflow-y: auto; padding: 24px; }
+    .tab-content.active { display: block; }
+
+    /* ── MAP CANVAS ── */
+    #map-canvas {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: block;
+    }
+
+    .map-wrap { position: relative; }
+    .map-legend {
+      display: flex;
+      gap: 18px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+    /* ── RESULT BOX ── */
+    .result-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .result-box h4 {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .route-path {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .route-node {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+    .route-node.dest { border-color: var(--accent); color: var(--accent); }
+    .route-arrow { color: var(--muted); font-size: 12px; }
+    .stat-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+    .stat { background: var(--bg); border-radius: 8px; padding: 10px 14px; }
+    .stat .val { font-size: 20px; font-family: 'Syne', sans-serif; font-weight: 800; color: var(--accent); }
+    .stat .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── LOTS TABLE ── */
+    .lots-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .lots-table th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .lots-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .lots-table tr:last-child td { border-bottom: none; }
+    .lots-table tr:hover td { background: var(--surface); }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .badge-green { background: rgba(74,222,128,0.15); color: var(--accent); }
+    .badge-red   { background: rgba(248,113,113,0.15); color: var(--red); }
+    .badge-yellow{ background: rgba(251,191,36,0.15);  color: var(--yellow); }
+
+    /* bar fill */
+    .bar-bg { background: var(--border); border-radius: 4px; height: 6px; width: 80px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
+    .bar-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.4s; }
+    .bar-fill.red { background: var(--red); }
+    .bar-fill.yellow { background: var(--yellow); }
+
+    /* ── RESERVE / COST FORM ── */
+    .form-section { max-width: 480px; }
+    .form-section h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .form-section p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+    .receipt {
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 16px;
+    }
+    .receipt h4 {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .receipt-row { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .receipt-row:last-child { border-bottom: none; font-weight: 500; font-size: 15px; color: var(--accent); }
+    .receipt-row span:first-child { color: var(--muted); }
+
+    /* ── COST COMPARE ── */
+    .compare-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .compare-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      transition: border-color 0.2s;
+    }
+    .compare-item.cheapest { border-color: var(--accent); }
+    .compare-item .name { font-weight: 500; }
+    .compare-item .price { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 16px; }
+    .compare-item .tag-cheap { font-size: 11px; color: var(--accent); margin-left: 8px; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      max-width: 300px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      z-index: 999;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.ok   { border-color: var(--accent); color: var(--accent); }
+    #toast.err  { border-color: var(--red);   color: var(--red); }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .panel { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">P</div>
+    <div>
+      <div>ParkFinder</div>
+      <div class="tagline">Graph + Dijkstra's Algorithm</div>
+    </div>
+  </div>
+  <button class="btn-ghost" onclick="resetAll()">⟳ Reset All</button>
+</header>
+
+<div class="app">
+
+  <!-- ══ LEFT PANEL ══ -->
+  <div class="panel">
+
+    <!-- Add Location -->
+    <div class="card">
+      <div class="card-title"><span>1</span> Add Location</div>
+      <label>Location Name</label>
+      <input type="text" id="loc-name" placeholder="e.g. MallRoad" />
+      <div class="toggle-wrap">
+        <label>Is Parking Lot?</label>
+        <label class="toggle">
+          <input type="checkbox" id="loc-is-parking" onchange="toggleParkingFields()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="parking-extras" class="hidden">
+        <div class="row">
+          <div>
+            <label>Total Spots</label>
+            <input type="number" id="loc-spots" placeholder="20" min="1" />
+          </div>
+          <div>
+            <label>Rate / hr (₹)</label>
+            <input type="number" id="loc-rate" placeholder="30" min="0" step="0.5"/>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-green" onclick="addLocation()">+ Add Location</button>
+    </div>
+
+    <!-- Add Road -->
+    <div class="card">
+      <div class="card-title"><span>2</span> Add Road</div>
+      <label>From</label>
+      <select id="road-from"><option value="">-- select --</option></select>
+      <label>To</label>
+      <select id="road-to"><option value="">-- select --</option></select>
+      <label>Distance (km)</label>
+      <input type="number" id="road-dist" placeholder="e.g. 5" min="1"/>
+      <button class="btn btn-green" onclick="addRoad()">+ Add Road</button>
+    </div>
+
+    <!-- Find Parking -->
+    <div class="card">
+      <div class="card-title"><span>3</span> Find Nearest Parking</div>
+      <label>Your Current Location</label>
+      <select id="find-from"><option value="">-- select --</option></select>
+      <button class="btn btn-cyan" onclick="findNearest()">🔍 Find Nearest</button>
+    </div>
+
+  </div>
+
+  <!-- ══ RIGHT PANEL ══ -->
+  <div class="main">
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('map', this)">🗺 Map</button>
+      <button class="tab" onclick="switchTab('lots', this)">🅿 Lots</button>
+      <button class="tab" onclick="switchTab('reserve', this)">📋 Reserve</button>
+      <button class="tab" onclick="switchTab('cost', this)">💰 Cost</button>
+    </div>
+
+    <!-- MAP TAB -->
+    <div id="tab-map" class="tab-content active">
+      <div class="map-wrap">
+        <canvas id="map-canvas" height="420"></canvas>
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Parking (available)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Parking (full)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#64748b"></div> Junction</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#22d3ee; border-radius:2px; height:3px; width:20px"></div> Shortest path</div>
+        </div>
+      </div>
+      <div id="result-box" class="hidden result-box">
+        <h4>Shortest Route Found</h4>
+        <div id="route-path" class="route-path"></div>
+        <div class="stat-row">
+          <div class="stat"><div class="val" id="res-dist">—</div><div class="lbl">km distance</div></div>
+          <div class="stat"><div class="val" id="res-spots">—</div><div class="lbl">spots free</div></div>
+          <div class="stat"><div class="val" id="res-rate">—</div><div class="lbl">₹ / hour</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOTS TAB -->
+    <div id="tab-lots" class="tab-content">
+      <div id="lots-content">
+        <div class="empty"><div class="empty-icon">🅿</div>No parking lots added yet.</div>
+      </div>
+    </div>
+
+    <!-- RESERVE TAB -->
+    <div id="tab-reserve" class="tab-content">
+      <div class="form-section">
+        <h2>Reserve a Spot</h2>
+        <p>Pick a lot, enter your vehicle number and duration.</p>
+        <label>Parking Lot</label>
+        <select id="res-lot"><option value="">-- select parking lot --</option></select>
+        <label>Vehicle Number</label>
+        <input type="text" id="res-vehicle" placeholder="e.g. TN01AB1234" />
+        <label>Duration (hours)</label>
+        <input type="number" id="res-hours" placeholder="e.g. 2" min="1"/>
+        <button class="btn btn-green" onclick="reserveSpot()">Confirm Reservation</button>
+        <div id="receipt-box" class="hidden receipt">
+          <h4>✓ Reservation Confirmed</h4>
+          <div class="receipt-row"><span>Vehicle</span><span id="r-vehicle">—</span></div>
+          <div class="receipt-row"><span>Lot</span><span id="r-lot">—</span></div>
+          <div class="receipt-row"><span>Spot No.</span><span id="r-spot">—</span></div>
+          <div class="receipt-row"><span>Duration</span><span id="r-hours">—</span></div>
+          <div class="receipt-row"><span>Rate / hr</span><span id="r-rate">—</span></div>
+          <div class="receipt-row"><span>Total Cost</span><span id="r-total">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COST TAB -->
+    <div id="tab-cost" class="tab-content">
+      <div class="form-section">
+        <h2>Calculate Cost</h2>
+        <p>Compare parking costs across all lots for any duration.</p>
+        <label>Duration (hours)</label>
+        <input type="number" id="cost-hours" placeholder="e.g. 3" min="1"/>
+        <button class="btn btn-cyan" onclick="calcCost()">Calculate &amp; Compare</button>
+        <div id="cost-compare" class="compare-list" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let locations = [];   // { name, isParking, totalSpots, availSpots, rate, x, y }
+let roads = [];       // { from, to, dist }
+let reservations = [];
+let lastPath = [];    // indices of shortest path nodes
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = '', 2400);
+}
+
+// ═══════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'map') drawMap();
+  if (name === 'lots') renderLots();
+}
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+function getVal(id) { return document.getElementById(id).value.trim(); }
+function find(name) { return locations.findIndex(l => l.name === name); }
+
+function refreshSelects() {
+  const selects = ['road-from','road-to','find-from','res-lot'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- select --</option>';
+    const filter = (id === 'res-lot');
+    locations.forEach(loc => {
+      if (filter && !loc.isParking) return;
+      const opt = document.createElement('option');
+      opt.value = loc.name;
+      opt.textContent = loc.name + (loc.isParking ? ' 🅿' : '');
+      sel.appendChild(opt);
+    });
+    sel.value = cur;
+  });
+}
+
+function toggleParkingFields() {
+  const on = document.getElementById('loc-is-parking').checked;
+  document.getElementById('parking-extras').classList.toggle('hidden', !on);
+}
+
+// ═══════════════════════════════════════════════
+//  ADD LOCATION
+// ═══════════════════════════════════════════════
+function addLocation() {
+  const name = getVal('loc-name');
+  if (!name) return toast('Enter a location name', 'err');
+  if (find(name) !== -1) return toast('Location already exists', 'err');
+
+  const isParking = document.getElementById('loc-is-parking').checked;
+  let totalSpots = 0, rate = 0;
+  if (isParking) {
+    totalSpots = parseInt(getVal('loc-spots')) || 10;
+    rate = parseFloat(getVal('loc-rate')) || 0;
+  }
+
+  // assign position on canvas (simple circular layout)
+  const angle = (locations.length / Math.max(1, locations.length)) * 2 * Math.PI;
+  const cx = 320, cy = 200, r = Math.min(140, 60 + locations.length * 18);
+  const idx = locations.length;
+  const a = (idx / 8) * 2 * Math.PI - Math.PI / 2;
+  const x = cx + r * Math.cos(a);
+  const y = cy + r * Math.sin(a);
+
+  locations.push({ name, isParking, totalSpots, availSpots: totalSpots, rate, x, y });
+  document.getElementById('loc-name').value = '';
+  document.getElementById('loc-spots').value = '';
+  document.getElementById('loc-rate').value = '';
+  document.getElementById('loc-is-parking').checked = false;
+  document.getElementById('parking-extras').classList.add('hidden');
+
+  refreshSelects();
+  drawMap();
+  renderLots();
+  toast(`"${name}" added!`);
+}
+
+// ═══════════════════════════════════════════════
+//  ADD ROAD
+// ═══════════════════════════════════════════════
+function addRoad() {
+  const from = getVal('road-from');
+  const to   = getVal('road-to');
+  const dist = parseInt(getVal('road-dist'));
+  if (!from || !to) return toast('Select both locations', 'err');
+  if (from === to) return toast('Cannot connect a location to itself', 'err');
+  if (!dist || dist <= 0) return toast('Enter a valid distance', 'err');
+  if (roads.find(r => (r.from===from&&r.to===to)||(r.from===to&&r.to===from)))
+    return toast('Road already exists', 'err');
+
+  roads.push({ from, to, dist });
+  document.getElementById('road-dist').value = '';
+  drawMap();
+  toast(`Road ${from} ↔ ${to} (${dist} km) added!`);
+}
+
+// ═══════════════════════════════════════════════
+//  DIJKSTRA
+// ═══════════════════════════════════════════════
+function dijkstra(srcName) {
+  const n = locations.length;
+  const INF = 999999;
+  const dist = new Array(n).fill(INF);
+  const prev = new Array(n).fill(-1);
+  const visited = new Array(n).fill(false);
+  const src = find(srcName);
+  if (src === -1) return null;
+  dist[src] = 0;
+
+  // build adjacency
+  const adj = Array.from({length: n}, () => []);
+  roads.forEach(r => {
+    const a = find(r.from), b = find(r.to);
+    if (a !== -1 && b !== -1) {
+      adj[a].push({ to: b, d: r.dist });
+      adj[b].push({ to: a, d: r.dist });
+    }
+  });
+
+  for (let i = 0; i < n; i++) {
+    let u = -1;
+    for (let j = 0; j < n; j++)
+      if (!visited[j] && (u === -1 || dist[j] < dist[u])) u = j;
+    if (u === -1 || dist[u] === INF) break;
+    visited[u] = true;
+    adj[u].forEach(({ to, d }) => {
+      if (dist[u] + d < dist[to]) {
+        dist[to] = dist[u] + d;
+        prev[to] = u;
+      }
+    });
+  }
+  return { dist, prev };
+}
+
+function getPath(prev, dest) {
+  const path = [];
+  for (let cur = dest; cur !== -1; cur = prev[cur]) path.push(cur);
+  return path.reverse();
+}
+
+// ═══════════════════════════════════════════════
+//  FIND NEAREST
+// ═══════════════════════════════════════════════
+function findNearest() {
+  const srcName = getVal('find-from');
+  if (!srcName) return toast('Select your location', 'err');
+  if (locations.length < 2) return toast('Add more locations first', 'err');
+
+  const result = dijkstra(srcName);
+  if (!result) return toast('Source not found', 'err');
+  const { dist, prev } = result;
+
+  let best = -1, bestDist = 999999;
+  locations.forEach((loc, i) => {
+    if (loc.isParking && loc.availSpots > 0 && dist[i] < bestDist) {
+      bestDist = dist[i]; best = i;
+    }
+  });
+
+  if (best === -1) return toast('No available parking reachable!', 'err');
+
+  lastPath = getPath(prev, best);
+  drawMap();
+  switchTab('map', document.querySelector('.tab'));
+
+  // show result box
+  const box = document.getElementById('result-box');
+  box.classList.remove('hidden');
+
+  const pathDiv = document.getElementById('route-path');
+  pathDiv.innerHTML = '';
+  lastPath.forEach((idx, i) => {
+    const node = document.createElement('span');
+    node.className = 'route-node' + (i === lastPath.length-1 ? ' dest' : '');
+    node.textContent = locations[idx].name;
+    pathDiv.appendChild(node);
+    if (i < lastPath.length - 1) {
+      const arr = document.createElement('span');
+      arr.className = 'route-arrow';
+      arr.textContent = '→';
+      pathDiv.appendChild(arr);
+    }
+  });
+
+  const lot = locations[best];
+  document.getElementById('res-dist').textContent  = bestDist;
+  document.getElementById('res-spots').textContent = lot.availSpots + '/' + lot.totalSpots;
+  document.getElementById('res-rate').textContent  = '₹' + lot.rate;
+  toast(`Nearest: ${lot.name} (${bestDist} km)`);
+}
+
+// ═══════════════════════════════════════════════
+//  RESERVE
+// ═══════════════════════════════════════════════
+function reserveSpot() {
+  const lotName = getVal('res-lot');
+  const vehicle = getVal('res-vehicle');
+  const hours   = parseInt(getVal('res-hours'));
+  if (!lotName) return toast('Select a parking lot', 'err');
+  if (!vehicle) return toast('Enter vehicle number', 'err');
+  if (!hours || hours < 1) return toast('Enter valid hours', 'err');
+
+  const idx = find(lotName);
+  const lot = locations[idx];
+  if (!lot || !lot.isParking) return toast('Invalid parking lot', 'err');
+  if (lot.availSpots <= 0) return toast(`${lotName} is FULL`, 'err');
+  if (reservations.find(r => r.lot === lotName && r.vehicle === vehicle))
+    return toast('Vehicle already reserved here', 'err');
+
+  const spotNo = lot.totalSpots - lot.availSpots + 1;
+  lot.availSpots--;
+  reservations.push({ lot: lotName, vehicle, spotNo, hours });
+
+  const cost = (hours * lot.rate).toFixed(2);
+
+  document.getElementById('r-vehicle').textContent = vehicle;
+  document.getElementById('r-lot').textContent     = lotName;
+  document.getElementById('r-spot').textContent    = spotNo;
+  document.getElementById('r-hours').textContent   = hours + ' hr';
+  document.getElementById('r-rate').textContent    = '₹' + lot.rate + '/hr';
+  document.getElementById('r-total').textContent   = '₹' + cost;
+  document.getElementById('receipt-box').classList.remove('hidden');
+
+  document.getElementById('res-vehicle').value = '';
+  document.getElementById('res-hours').value = '';
+
+  renderLots();
+  drawMap();
+  toast(`Spot ${spotNo} reserved at ${lotName}!`);
+}
+
+// ═══════════════════════════════════════════════
+//  COST CALCULATOR
+// ═══════════════════════════════════════════════
+function calcCost() {
+  const hours = parseFloat(getVal('cost-hours'));
+  if (!hours || hours <= 0) return toast('Enter valid hours', 'err');
+
+  const parkingLots = locations.filter(l => l.isParking);
+  if (parkingLots.length === 0) return toast('No parking lots added', 'err');
+
+  const costs = parkingLots.map(l => ({ name: l.name, cost: +(hours * l.rate).toFixed(2), avail: l.availSpots }));
+  const minCost = Math.min(...costs.map(c => c.cost));
+
+  const div = document.getElementById('cost-compare');
+  div.innerHTML = '';
+  costs.sort((a,b) => a.cost - b.cost).forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'compare-item' + (c.cost === minCost ? ' cheapest' : '');
+    item.innerHTML = `
+      <div>
+        <span class="name">${c.name}</span>
+        ${c.cost === minCost ? '<span class="tag-cheap">★ cheapest</span>' : ''}
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${c.avail} spots free</div>
+      </div>
+      <div class="price">₹${c.cost}</div>
+    `;
+    div.appendChild(item);
+  });
+  toast(`Cost for ${hours} hrs calculated`);
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER LOTS TABLE
+// ═══════════════════════════════════════════════
+function renderLots() {
+  const parkingLots = locations.filter(l => l.isParking);
+  const div = document.getElementById('lots-content');
+
+  if (parkingLots.length === 0) {
+    div.innerHTML = '<div class="empty"><div class="empty-icon">🅿</div>No parking lots added yet.</div>';
+    return;
+  }
+
+  let html = `<table class="lots-table">
+    <thead><tr>
+      <th>Name</th><th>Spots</th><th>Occupancy</th><th>Rate/hr</th><th>Status</th>
+    </tr></thead><tbody>`;
+
+  parkingLots.forEach(lot => {
+    const used = lot.totalSpots - lot.availSpots;
+    const pct  = lot.totalSpots > 0 ? Math.round((used / lot.totalSpots) * 100) : 0;
+    const barClass = pct >= 90 ? 'red' : pct >= 60 ? 'yellow' : '';
+    let badge, badgeClass;
+    if (lot.availSpots === 0) { badge = 'FULL'; badgeClass = 'badge-red'; }
+    else if (pct >= 60)       { badge = 'BUSY'; badgeClass = 'badge-yellow'; }
+    else                      { badge = 'FREE'; badgeClass = 'badge-green'; }
+
+    html += `<tr>
+      <td><strong>${lot.name}</strong></td>
+      <td>${lot.availSpots} / ${lot.totalSpots}</td>
+      <td>
+        ${pct}%
+        <span class="bar-bg"><span class="bar-fill ${barClass}" style="width:${pct}%"></span></span>
+      </td>
+      <td>₹${lot.rate}</td>
+      <td><span class="badge ${badgeClass}">${badge}</span></td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  div.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════
+//  DRAW MAP
+// ═══════════════════════════════════════════════
+function drawMap() {
+  const canvas = document.getElementById('map-canvas');
+  const W = canvas.parentElement.clientWidth || 640;
+  canvas.width  = W;
+  canvas.height = Math.max(380, Math.min(500, W * 0.6));
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, canvas.height);
+
+  // background grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+  for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  if (locations.length === 0) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Add locations and roads to see the map', W/2, canvas.height/2);
+    return;
+  }
+
+  // layout positions — spread across canvas
+  const cx = W / 2, cy = canvas.height / 2;
+  const r  = Math.min(cx, cy) * 0.72;
+  locations.forEach((loc, i) => {
+    const a = (i / locations.length) * 2 * Math.PI - Math.PI / 2;
+    loc.x = Math.round(cx + r * Math.cos(a));
+    loc.y = Math.round(cy + r * Math.sin(a));
+  });
+
+  const pathSet = new Set();
+  for (let i = 0; i < lastPath.length - 1; i++) {
+    pathSet.add(lastPath[i] + '-' + lastPath[i+1]);
+    pathSet.add(lastPath[i+1] + '-' + lastPath[i]);
+  }
+
+  // draw roads
+  roads.forEach(road => {
+    const a = find(road.from), b = find(road.to);
+    if (a === -1 || b === -1) return;
+    const la = locations[a], lb = locations[b];
+    const isPath = pathSet.has(a+'-'+b);
+
+    ctx.beginPath();
+    ctx.moveTo(la.x, la.y);
+    ctx.lineTo(lb.x, lb.y);
+    if (isPath) {
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = '#2a2f42';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6,4]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // distance label
+    const mx = (la.x + lb.x) / 2, my = (la.y + lb.y) / 2;
+    ctx.fillStyle = isPath ? '#22d3ee' : '#64748b';
+    ctx.font = '11px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(road.dist + 'km', mx, my - 5);
+  });
+
+  // draw nodes
+  locations.forEach((loc, i) => {
+    const onPath = lastPath.includes(i);
+    const isDestination = lastPath.length > 0 && i === lastPath[lastPath.length - 1];
+
+    // outer glow for path nodes
+    if (onPath) {
+      ctx.beginPath();
+      ctx.arc(loc.x, loc.y, 22, 0, Math.PI * 2);
+      ctx.fillStyle = isDestination ? 'rgba(74,222,128,0.15)' : 'rgba(34,211,238,0.12)';
+      ctx.fill();
+    }
+
+    // node circle
+    ctx.beginPath();
+    ctx.arc(loc.x, loc.y, 16, 0, Math.PI * 2);
+    let fillColor;
+    if (isDestination)          fillColor = '#4ade80';
+    else if (onPath)            fillColor = '#22d3ee';
+    else if (!loc.isParking)    fillColor = '#1c2030';
+    else if (loc.availSpots===0)fillColor = '#f87171';
+    else                        fillColor = '#4ade80';
+
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.strokeStyle = onPath ? fillColor : '#2a2f42';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // icon inside
+    ctx.fillStyle = (onPath || loc.isParking) ? '#0d0f14' : '#64748b';
+    ctx.font = 'bold 11px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(loc.isParking ? 'P' : '•', loc.x, loc.y);
+
+    // label
+    ctx.fillStyle = onPath ? '#e2e8f0' : '#94a3b8';
+    ctx.font = '12px DM Sans, sans-serif';
+    ctx.textBaseline = 'alphabetic';
+
+    // smart label placement
+    const angle = (i / locations.length) * 2 * Math.PI - Math.PI / 2;
+    const lx = loc.x + 26 * Math.cos(angle);
+    const ly = loc.y + 26 * Math.sin(angle);
+    ctx.textAlign = lx > loc.x ? 'left' : lx < loc.x ? 'right' : 'center';
+    ctx.fillText(loc.name, lx, ly + 4);
+
+    // spots badge on parking lots
+    if (loc.isParking) {
+      const bx = loc.x + 12, by = loc.y - 12;
+      ctx.beginPath();
+      ctx.arc(bx, by, 9, 0, Math.PI * 2);
+      ctx.fillStyle = loc.availSpots === 0 ? '#f87171' : '#1c2030';
+      ctx.fill();
+      ctx.strokeStyle = loc.availSpots === 0 ? '#f87171' : '#4ade80';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = loc.availSpots === 0 ? '#0d0f14' : '#4ade80';
+      ctx.font = 'bold 9px DM Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(loc.availSpots, bx, by);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════
+function resetAll() {
+  if (!confirm('Reset everything?')) return;
+  locations = []; roads = []; reservations = []; lastPath = [];
+  refreshSelects();
+  drawMap();
+  renderLots();
+  document.getElementById('result-box').classList.add('hidden');
+  document.getElementById('receipt-box').classList.add('hidden');
+  document.getElementById('cost-compare').innerHTML = '';
+  toast('Reset done');
+}
+
+// ── init ──
+window.addEventListener('resize', drawMap);
+drawMap();
+
+// ── load sample data for demo ──
+(function loadDemo() {
+  const demo = [
+    { name:'Home',      isParking:false, totalSpots:0,  rate:0 },
+    { name:'MallRoad',  isParking:false, totalSpots:0,  rate:0 },
+    { name:'CityCenter',isParking:false, totalSpots:0,  rate:0 },
+    { name:'Lot-A',     isParking:true,  totalSpots:15, rate:20 },
+    { name:'Lot-B',     isParking:true,  totalSpots:8,  rate:35 },
+    { name:'Lot-C',     isParking:true,  totalSpots:5,  rate:15 },
+  ];
+  demo.forEach(d => {
+    locations.push({ ...d, availSpots: d.totalSpots, x:0, y:0 });
+  });
+  const demoRoads = [
+    {from:'Home',      to:'MallRoad',   dist:3},
+    {from:'Home',      to:'CityCenter', dist:7},
+    {from:'MallRoad',  to:'Lot-A',      dist:4},
+    {from:'MallRoad',  to:'Lot-B',      dist:9},
+    {from:'CityCenter',to:'Lot-B',      dist:2},
+    {from:'CityCenter',to:'Lot-C',      dist:5},
+  ];
+  demoRoads.forEach(r => roads.push(r));
+  refreshSelects();
+  drawMap();
+  renderLots();
+})();
+</script>
+</body>
+</html>
