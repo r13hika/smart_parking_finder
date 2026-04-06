@@ -10,7 +10,7 @@ int is_parking[MAX];
 int total_spots[MAX];
 int avail_spots[MAX];
 float rate[MAX];
-int n = 0; // number of locations
+int n = 0;
 
 // graph to store distances between locations
 int graph[MAX][MAX];
@@ -38,7 +38,7 @@ void init()
     }
 }
 
-// find location by name, return index
+// find location by name 
 int find(char loc[])
 {
     int i;
@@ -50,7 +50,7 @@ int find(char loc[])
     return -1;
 }
 
-// add a new location
+// to add a new location
 void addLocation()
 {
     if (n >= MAX)
@@ -65,7 +65,7 @@ void addLocation()
     if (find(name[n]) != -1)
     {
         printf("Location already exists!\n");
-        n--; // undo name store
+        n--; 
         return;
     }
 
@@ -80,7 +80,7 @@ void addLocation()
     {
         printf("How many spots does it have? ");
         scanf("%d", &total_spots[n]);
-        avail_spots[n] = total_spots[n]; // all free at start
+        avail_spots[n] = total_spots[n]; //as initially of them are free
 
         printf("Rate per hour: ");
         scanf("%f", &rate[n]);
@@ -90,7 +90,7 @@ void addLocation()
     n++;
 }
 
-// add road between two locations
+// adding the weightage
 void addRoad()
 {
     char a[50], b[50];
@@ -114,17 +114,16 @@ void addRoad()
     scanf("%d", &dist);
 
     graph[i][j] = dist;
-    graph[j][i] = dist; // road goes both ways
+    graph[j][i] = dist; 
     printf("Road added!\n");
 }
 
-// dijkstra to find shortest path from src
+// dijkstra algo
 void dijkstra(int src, int dist[], int prev[])
 {
     int visited[MAX];
     int i, j, u, min;
-
-    // set all distances to infinity first
+    
     for (i = 0; i < n; i++)
     {
         dist[i] = INF;
@@ -135,7 +134,6 @@ void dijkstra(int src, int dist[], int prev[])
 
     for (i = 0; i < n; i++)
     {
-        // pick unvisited node with smallest distance
         u = -1;
         min = INF;
         for (j = 0; j < n; j++)
@@ -152,7 +150,7 @@ void dijkstra(int src, int dist[], int prev[])
 
         visited[u] = 1;
 
-        // update distances of neighbours
+        // update distances of nearby 
         for (j = 0; j < n; j++)
         {
             if (visited[j] == 0 && graph[u][j] != INF)
@@ -167,7 +165,7 @@ void dijkstra(int src, int dist[], int prev[])
     }
 }
 
-// find nearest available parking from current location
+// find nearest available parking from the chosen source
 void findParking()
 {
     char start[50];
@@ -205,7 +203,7 @@ void findParking()
         return;
     }
 
-    // print path by tracing back using prev[]
+    //go to prev to find the distance covered
     int path[MAX], len, cur;
     len = 0;
     cur = best;
@@ -230,7 +228,7 @@ void findParking()
     printf("\n");
 }
 
-// show the graph as adjacency matrix
+// show the graph as a matrix
 void displayMap()
 {
     int i, j;
@@ -272,7 +270,6 @@ void showParkingStatus()
 
     printf("\n--- Parking Lot Status ---\n");
     printf("%-20s %-10s %-10s %-10s\n", "Name", "Total", "Free", "Rate/hr");
-    printf("----------------------------------------------------\n");
 
     for (i = 0; i < n; i++)
     {
@@ -292,7 +289,7 @@ void showParkingStatus()
         printf("No parking lots added yet.\n");
 }
 
-// reserve a spot in a parking lot
+// reserve a spot 
 void reserveSpot()
 {
     char lot[50], vehicle[20];
@@ -318,7 +315,7 @@ void reserveSpot()
     printf("Enter vehicle number: ");
     scanf("%s", vehicle);
 
-    // check if already reserved
+    // check if already taken
     for (i = 0; i < res_count; i++)
     {
         if (res_lot[i] == idx && strcmp(res_vehicle[i], vehicle) == 0)
@@ -341,7 +338,7 @@ void reserveSpot()
     res_hours[res_count] = hours;
     res_count++;
 
-    avail_spots[idx]--; // one spot taken
+    avail_spots[idx]--; 
 
     cost = hours * rate[idx];
 
@@ -381,7 +378,6 @@ void calculateCost()
     printf("Hours     : %d\n", hours);
     printf("Total Cost: %.2f\n", cost);
 
-    // compare with other lots
     printf("\nOther lots for same hours:\n");
     for (i = 0; i < n; i++)
     {
@@ -401,7 +397,7 @@ int main()
     int ch;
     init();
 
-    printf("=== Smart Parking Finder ===\n");
+    printf("--- Smart Parking Finder ---\n");
 
     do
     {
